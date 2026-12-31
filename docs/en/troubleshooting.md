@@ -7,6 +7,7 @@ Common questions when using `datafun_toolkit`.
 This is intentional.
 
 WHY:
+
 - Makes logs easy to find
 - Keeps paths consistent across machines
 - Avoids writing to user-specific locations
@@ -30,6 +31,7 @@ log_path(LOG, "ROOT_PATH", ROOT_PATH)
 ```
 
 WHY:
+
 - Produces repo-relative paths when possible
 - Avoids exposing usernames or home directories
 - Keeps logs consistent across machines and CI
@@ -39,6 +41,7 @@ WHY:
 Shell detection is heuristic.
 
 OBS:
+
 - Some terminals do not expose identifying environment variables.
 - In these cases, returning `"unknown"` is expected.
 
@@ -47,5 +50,6 @@ OBS:
 No.
 
 OBS:
+
 - All functions run locally.
 - No network calls, telemetry, or persistent identifiers are used.

@@ -1,5 +1,12 @@
 # DataFun Toolkit
 
+> **Status: Compatibility package.**
+> This package keeps its existing public API and uses
+> [privacy-logger](https://github.com/analytics-toolworks/privacy-logger)
+> for the implementation.
+> New projects should use `privacy-logger` directly.
+> Existing projects need no changes and can move when convenient.
+
 The **DataFun Toolkit** provides privacy-safe utilities for Python projects.
 
 It includes helpers to:

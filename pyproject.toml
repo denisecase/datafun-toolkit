@@ -1,205 +1,177 @@
 # ============================================================
-# pyproject.toml (Python, MkDocs, PyPi project configuration)
+# pyproject.toml
 # ============================================================
-# VARIANT: python-mkdocs-pypi
-# SOURCE: https://github.com/denisecase/templates
+# Updated 2026-12-31 to follow Python packaging best practices.
+# See: https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
+# Validate:
+# uvx --with packaging validate-pyproject pyproject.toml
 
-# REQ.PYTHON: Python projects MUST include pyproject.toml as the single source of truth.
-# WHY: Centralizes project configuration.
+# ============================================================
+# === BUILD SYSTEM ===
+# ============================================================
+# REQ: A build system MUST be declared for package discovery and publishing.
+# REQ: All importable code MUST live under src/.
+# WHY src/ layout: Prevents accidental imports from the repo root and ensures
+# consistent behavior across IDEs, tests, CI, and PyPI.
+
+[build-system]
+requires = ["hatch-vcs", "hatchling"]
+build-backend = "hatchling.build"
+
+# ============================================================
+# === PROJECT ===
+# ============================================================
+# Standard [project] field order:
+# 1. Identity:     name, version (or dynamic), description, readme
+# 2. Attribution:  requires-python, license-files, authors
+# 3. Discovery:    keywords, classifiers
+# 4. Runtime:      dependencies, optional-dependencies
+# 5. Links:        urls.*
+# 6. Entry points: scripts.*
 
 [project]
-name = "datafun-toolkit" # CUSTOM: Package distribution name (use lowercase and dashes).
-readme = "README.md"
-requires-python = ">=3.14"
-dynamic = ["version"]  # WHY: version managed by build system (setuptools_scm).
 
-# CUSTOM: Project metadata.
-authors = [{ name = "Denise Case", email = "dcase@nwmissouri.edu" }]
+# === 1. PROJECT IDENTITY ===
+
+name = "datafun-toolkit"
+dynamic = ["version"] # WHY: Version is computed from git tags at build time.
 description = "Privacy-safe diagnostics, paths, and logging helpers for analytics projects."
-keywords = ["data", "analytics", "logging", "diagnostics", "education", "toolkit"]
-license-files = ["LICENSE"]
+readme = "README.md"
 
-# PyPI classifiers to help with discovery.
+# === 2. PROJECT ATTRIBUTION ===
+
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Denise Case", email = "dcase@nwmissouri.edu" }]
+
+# === 3. PROJECT DISCOVERY ===
+
 classifiers = [
     "Development Status :: 5 - Production/Stable",
-    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries",
     "Topic :: Utilities",
-    "Intended Audience :: Developers",
-    "Intended Audience :: Education",
     "Typing :: Typed",
 ]
+keywords = [
+    "analytics",
+    "data",
+    "diagnostics",
+    "education",
+    "logging",
+    "toolkit",
+]
 
-# REQ.DEPS: Keep runtime dependencies minimal.
-# OBS: This toolkit uses only the Python standard library.
-dependencies = []
+# === 4. PROJECT RUNTIME ===
+# REQ: Keep runtime dependencies minimal and focused on essential functionality.
 
-[project.optional-dependencies]
-# WHY: Optional dependency groups keep the core install clean and focused.
+# OBS: privacy-logger provides the implementation and uses only the standard library.
+# WHY: Stay below 2 so a breaking release cannot reach existing projects.
+dependencies = [
+    "privacy-logger>=1.1.0,<2",
+]
+
+# === 5. PROJECT URLS ===
+
+urls.Changelog = "https://github.com/denisecase/datafun-toolkit/blob/main/CHANGELOG.md"
+urls.Documentation = "https://denisecase.github.io/datafun-toolkit/"
+urls.Homepage = "https://github.com/denisecase/datafun-toolkit"
+urls.Issues = "https://github.com/denisecase/datafun-toolkit/issues"
+urls.Repository = "https://github.com/denisecase/datafun-toolkit"
+
+# === 6. PROJECT SCRIPTS ===
+
+# none
+
+
+# ============================================================
+# === DEPENDENCY GROUPS ===
+# ============================================================
+
+[dependency-groups]
+# WHY: Development dependencies support maintaining and validating the project
+# but are not runtime dependencies or optional features of the published package.
 
 dev = [
-    # packaging required by validate-pyproject (below).
-    "bandit>=1.9.4",
-    "deptry>=0.24.0",
-    "packaging>=26.0",
-    "pre-commit>=4.5.1",
-    "pytest>=9.0.2",
-    "pytest-cov>=7.0.0",
-    "pyright>=1.1.408",
-    "ruff>=0.14.13",
-    "validate-pyproject>=0.24.1",
+    # REQ.DEV.DEPS: External packages used for linting, testing, type checking, etc.
+    "pytest",     # WHY: Test framework for unit and integration tests.
+    "pytest-cov", # WHY: Test coverage reporting for quality metrics and CI gating.
+    "ruff",       # WHY: Fast linting and formatting for Python code.
+    "ty",         # WHY: Type checking for static analysis and type safety.
 ]
 
 docs = [
     # REQ.DOCS.DEPS: External packages used to generate project documentation.
-    "mkdocstrings[python]>=1.0.0",
-    "zensical>=0.0.24",
-]
-
-[project.urls]
-# WHY: Canonical project links used by tooling and documentation.
-# CUSTOM: Replace with your repo values.
-Documentation = "https://denisecase.github.io/datafun-toolkit/"
-Issues = "https://github.com/denisecase/datafun-toolkit/issues"
-Repository = "https://github.com/denisecase/datafun-toolkit"
-
-[tool.deptry.per_rule_ignores]
-DEP002 = [
-    # === DEV TOOLING (not required at runtime) ===
-    "bandit",
-    "deptry",
-    "packaging",
-    "pre-commit",
-    "pytest",
-    "pytest-cov",
-    "pyright",
-    "ruff",
-    "validate-pyproject",
-
-    # === DOCUMENTATION TOOLING (not required at runtime) ===
-    "mkdocstrings",         # WHY: Needed for [python] extra (above).
-    "zensical",             # WHY: Zensical is used for AI-assisted documentation.
+    "zensical",
+    "mkdocstrings[python]", # WHY: Auto-generate API docs from docstrings.
 ]
 
 
-[tool.pyright]
-# WHY: Static type checking for early error detection and clearer interfaces.
-typeCheckingMode = "strict"
-include = ["src"]
-extraPaths = ["src"]
-pythonVersion = "3.14"
-reportMissingImports = "warning"
-reportPrivateUsage = "none"
-useLibraryCodeForTypes = false
-venv = ".venv"
-venvPath = "."
+# ============================================================
+# === TOOLS ===
+# ============================================================
 
-[tool.pytest.ini_options]
-# WHY: Ensure tests are discoverable and coverage is visible.
-minversion = "7.0"
-testpaths = ["tests"]
-addopts = "-q --cov=datafun_toolkit --cov-report=term-missing"
+# === TOOL: HATCH BUILD TOOL ===
 
-[tool.ruff]
-# WHY: Ruff provides fast linting and formatting with deterministic output.
-exclude = [
-    ".eggs",
-    "*.egg-info",
-    ".ruff_cache",
-    ".venv",
-    "__pycache__",
-    "build",
-    "dist",
-    "site",
-]
-fix = true
-line-length = 100
-preview = false
-target-version = "py313" # WHY: Match latest supported Python version.
-unsafe-fixes = false
+[tool.hatch]
+# WHY: Version is derived from git tags at build time.
+version.source = "vcs"
 
-[tool.ruff.format]
-# WHY: Formatter choices should be stable to keep diffs small and predictable.
-line-ending = "lf"
-quote-style = "preserve"
+# Used when no git tags are present. Keep in sync with CITATION.cff.
+version.fallback-version = "1.1.0"
 
-[tool.ruff.lint]
-# WHY: Professional baseline rules without requiring advanced refactors.
-select = [
-    "E",   # Basic syntax and structural correctness
-    "F",   # Undefined names and unused imports
-    "W",   # Warnings that catch easy issues early
-    "I",   # Deterministic import ordering
-    "UP",  # Modern Python constructs
-    "B",   # Common bug patterns
-    "C4",  # Comprehension correctness and clarity
-    "SIM", # Simplify obvious complexity
-    "RET", # Return practices
-    "PTH", # Prefer pathlib patterns
+# WHY: Allow hatch-vcs to find the Git root from isolated build contexts.
+version.raw-options.search_parent_directories = true
 
-    "D", # Docstring standards (see convention below)
-    "S", # Security checks (with deliberate exceptions)
+# WHY: Accept semantic-version tags with or without a leading v.
+version.tag-pattern = "^(?:v)?(?P<version>\\d+\\.\\d+\\.\\d+)$"
+
+# WHY: Writes computed version into src/*/_version.py at build time.
+build.hooks.vcs.version-file = "src/datafun_toolkit/_version.py"
+
+build.targets.wheel.packages = ["src/datafun_toolkit"]
+
+build.targets.sdist.include = [
+    "src/datafun_toolkit",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "LICENSE",
+    "pyproject.toml",
+    "README.md",
 ]
 
-ignore = [
-    "E501", # Line length handled by formatter
-    "D203", # Conflicts with D211
-    "D212", # Forces multi-line docstring summary to start on same line
-    "D213", # Choose one docstring summary placement style
-    "D413", # Reduce section-format noise unless required
-    "S101", # Allow assert (tests + internal invariants)
-    "W291", # Trailing whitespace - handled by formatter
-    "W292", # No newline at end of file - handled by formatter
-    "W293", # Blank lines contain whitespace - handled by formatter
+# === TOOL: UV (PYTHON ENVIRONMENT AND DEPENDENCY MANAGEMENT) ===
 
+[tool.uv]
+# WHY: Install all dependency groups defined by this repository by default.
+# This keeps the canonical setup command identical across project types while
+# allowing each repository to declare only the tooling it actually needs.
+default-groups = "all"
+
+# WHY: Allow time for newly published dependency releases to be evaluated.
+exclude-newer = "7 days"
+
+# WHY: privacy-logger is maintained with this package,
+#      so its releases can be used right away.
+exclude-newer-package = { privacy-logger = false }
+
+# REQ: Include in projects with Git-derived dynamic versions.
+# OBS: Omit from projects with fixed versions.
+# WHY: hatch-vcs computes the version at build time.
+#      uv reuses the editable build until a cache key changes.
+#      Rebuilding after commits or tag changes keeps installed
+#      version metadata consistent with Git history.
+# WHY: Setting cache-keys replaces uv's defaults, so explicitly
+#      include pyproject.toml to retain configuration detection.
+# OBS: Uncommitted source changes alone do not trigger a rebuild.
+# REQ: Commit before a recorded run to establish reproducibility.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { git = { commit = true, tags = true } },
 ]
-
-[tool.ruff.lint.isort]
-# WHY: Import ordering must be deterministic to keep diffs readable.
-force-sort-within-sections = true
-
-[tool.ruff.lint.per-file-ignores]
-# WHY: Narrow exceptions belong here; do not weaken global rules broadly.
-"src/**/__init__.py" = ["D104", "F401"]
-"src/**/_version.py" = ["ALL"]          # WHY: Auto-generated by setuptools_scm; ignore all issues.
-"tests/**/*.py" = ["D", "S101"]
-"src/**/py.typed" = ["ALL"]             # WHY: py.typed files are not valid Python syntax.
-
-[tool.ruff.lint.pydocstyle]
-# WHY: Choose one docstring convention project-wide.
-convention = "google"
-
-# === BUILD SYSTEM ===
-
-# REQ.BUILD:
-# - `build-backend` must be a build backend (setuptools or hatchling).
-# - `setuptools_scm` is a versioning plugin, not the build backend.
-
-[build-system]
-# WHY: Build system needed to create distributable packages.
-# CUSTOM: Using scm for dynamic version management.
-requires = [
-    "setuptools>=82.0.0",
-    "setuptools_scm>=9.2.2",
-]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools]
-include-package-data = true # WHY: Ensure non-code files are included in distributions.
-package-dir = {"" = "src"} # WHY: src-layout keeps code separate from config and docs.
-
-[tool.setuptools.package-data]
-"datafun_toolkit" = ["py.typed", "*.yaml"]
-
-[tool.setuptools.packages.find]
-where = ["src"] # WHY: Explicitly define package discovery location.
-
-[tool.setuptools_scm]
-tag_regex = "^v(?P<version>\\d+\\.\\d+\\.\\d+)$" # WHY: Match tags like v1.2.3 for versioning.
-fallback_version = "0.0.1"
-local_scheme = "no-local-version"
-version_file = "src/datafun_toolkit/_version.py"
